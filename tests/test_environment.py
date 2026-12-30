@@ -11,7 +11,12 @@ def sensor() -> Sensor:
 @pytest.fixture
 def env(sensor: Sensor) -> Environment:
     return Environment(
-        [sensor], sensing_radius=0.5, communication_radius=1.0, num_temporal_slots=4
+        [sensor],
+        sensing_radius=0.5,
+        communication_radius=1.0,
+        num_temporal_slots=4,
+        duration_rate=20.0,
+        seed=42,
     )
 
 
@@ -108,3 +113,51 @@ def test_detects(
     result = env.detects(sensor=sensor, event=event, slot=1)
 
     assert result == expected
+
+
+@pytest.mark.parametrize("num_events", [0, 1, 10, 100])
+def test_generate_events(env: Environment, num_events: int) -> None:
+
+    events = env.generate_events(num_events)
+
+    assert len(events) == num_events
+
+    for event in events:
+        assert 0.0 <= event.x <= 1.0
+        assert 0.0 <= event.y <= 1.0
+        assert 0.0 <= event.start_time <= 1.0
+        assert event.duration >= 0.0
+
+
+def test_events_ids_are_unique(env: Environment) -> None:
+    first_events = env.generate_events(10)
+    second_events = env.generate_events(20)
+
+    events = first_events + second_events
+    ids = {event.id for event in events}
+
+    assert len(ids) == len(events)
+
+
+@pytest.mark.parametrize("seed", [0, 42, 123])
+def test_event_generation_is_reproducible(seed: int) -> None:
+    first_environment = Environment(
+        sensors=[],
+        sensing_radius=0.12,
+        communication_radius=0.24,
+        num_temporal_slots=4,
+        duration_rate=20.0,
+        seed=seed,
+    )
+    second_environment = Environment(
+        sensors=[],
+        sensing_radius=0.12,
+        communication_radius=0.24,
+        num_temporal_slots=4,
+        duration_rate=20.0,
+        seed=seed,
+    )
+
+    assert first_environment.generate_events(100) == second_environment.generate_events(
+        100
+    )

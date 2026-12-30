@@ -1,5 +1,6 @@
 import math
 from dataclasses import dataclass
+from random import Random
 
 
 @dataclass(frozen=True)
@@ -28,11 +29,16 @@ class Environment:
         sensing_radius: float,
         communication_radius: float,
         num_temporal_slots: int,
+        duration_rate: float,
+        seed: int,
     ) -> None:
         self.sensors = sensors
         self.sensing_radius = sensing_radius
         self.communication_radius = communication_radius
         self.num_temporal_slots = num_temporal_slots
+        self.event_duration_rate = duration_rate
+        self._rng = Random(seed)
+        self._next_event_id = 0
 
     def covers(self, sensor: Sensor, event: Event) -> bool:
         # return true if the event is inside the sensing radius of the sensor
@@ -76,3 +82,21 @@ class Environment:
             self.covers(sensor, event)
             and self.time_until_active(event.start_time, slot) <= event.duration
         )
+
+    def generate_events(self, num_events: int) -> list[Event]:
+        # generate a number of events specified by num_events
+        events = []
+
+        for _ in range(num_events):
+            event = Event(
+                id=self._next_event_id,
+                x=self._rng.random(),
+                y=self._rng.random(),
+                start_time=self._rng.random(),
+                duration=self._rng.expovariate(self.event_duration_rate),
+            )
+
+            events.append(event)
+            self._next_event_id += 1
+
+        return events
