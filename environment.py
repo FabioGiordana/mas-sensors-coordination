@@ -23,11 +23,16 @@ class Event:
 class Environment:
     # class that simulates the environment in which events appear and the sensors work.
     def __init__(
-        self, sensors: list[Sensor], sensing_radius: float, communication_radius: float
+        self,
+        sensors: list[Sensor],
+        sensing_radius: float,
+        communication_radius: float,
+        num_temporal_slots: int,
     ) -> None:
         self.sensors = sensors
         self.sensing_radius = sensing_radius
         self.communication_radius = communication_radius
+        self.num_temporal_slots = num_temporal_slots
 
     def covers(self, sensor: Sensor, event: Event) -> bool:
         # return true if the event is inside the sensing radius of the sensor
@@ -50,3 +55,24 @@ class Environment:
             for neighbour in self.sensors
             if self.communicate(sensor, neighbour) and sensor != neighbour
         ]
+
+    def time_until_active(self, time: float, slot: int) -> float:
+        # time to wait for a sensor before it is active given a time and the slot selected by the sensor to be active.
+        phase = time % 1
+        a = slot / self.num_temporal_slots
+        b = (slot + 1) / self.num_temporal_slots
+        if phase < a:
+            return a - phase
+        elif phase > b:
+            return 1 + a - phase
+        else:
+            return 0
+
+    def detects(self, sensor: Sensor, event: Event, slot: int) -> bool:
+        # return true if the sensor is able to detect the event.
+        # it requires the event to be in the sensing radius of the sensor
+        # and the duration of the event to be lower than the waiting time before the sensor is active again.
+        return (
+            self.covers(sensor, event)
+            and self.time_until_active(event.start_time, slot) <= event.duration
+        )
